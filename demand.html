@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>需求提交</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui, sans-serif;}
+body{max-width:600px;margin:20px auto;padding:0 20px;background:#f5f7fa;}
+.card{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+h1{font-size:20px;margin:0 0 16px;color:#222;}
+label{display:block;margin-bottom:6px;font-weight:500;color:#333;}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;margin-bottom:16px;font-size:14px;}
+textarea{min-height:90px;resize:vertical;}
+button{padding:11px 20px;background:#007bff;color:white;border:none;border-radius:6px;cursor:pointer;font-size:14px;width:100%;}
+#admin{margin-top:30px;display:none;}
+#admin table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;}
+#admin th,#admin td{border:1px solid #eee;padding:10px;text-align:left;}
+#admin th{background:#f8f9fa;}
+.export{background:#28a745;margin-top:10px;}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>📝 需求提交</h1>
+  <input id="name" placeholder="姓名" required>
+  <input id="dept" placeholder="部门" required>
+  <input id="team" placeholder="班组" required>
+  <input id="title" placeholder="需求标题" required>
+  <textarea id="desc" placeholder="需求描述" required></textarea>
+  <select id="level">
+    <option value="普通">普通</option>
+    <option value="紧急">紧急</option>
+    <option value="非常紧急">非常紧急</option>
+  </select>
+  <input id="plan_time" placeholder="预计完成时间 例：2026-02-15" required>
+  <button onclick="submitData()">提交需求</button>
+</div>
+
+<div class="card" id="admin">
+  <h1>🔐 管理后台（仅管理员可见）</h1>
+  <input id="pwd" type="password" placeholder="输入管理密码：123456">
+  <button onclick="showAdmin()">查看数据</button>
+  <button class="export" onclick="exportCSV()">导出 Excel</button>
+  <div id="list" style="margin-top:16px;overflow-x:auto;"></div>
+</div>
+
+<script>
+// ========== 配置 ==========
+const ADMIN_PWD = "123456"; // 你自己改密码
+const KEY = "demand_list_v2";
+
+// 提交
+function submitData() {
+  const d = {
+    name: document.getElementById("name").value.trim(),
+    dept: document.getElementById("dept").value.trim(),
+    team: document.getElementById("team").value.trim(),
+    title: document.getElementById("title").value.trim(),
+    desc: document.getElementById("desc").value.trim(),
+    level: document.getElementById("level").value,
+    plan_time: document.getElementById("plan_time").value.trim(),
+    time: new Date().toLocaleString()
+  };
+  if (!d.name || !d.dept || !d.team || !d.title || !d.desc || !d.plan_time) {
+    alert("请填写完整");
+    return;
+  }
+  let list = JSON.parse(localStorage.getItem(KEY)) || [];
+  list.unshift(d);
+  localStorage.setItem(KEY, JSON.stringify(list));
+  alert("提交成功！");
+  document.getElementById("name").value = "";
+  document.getElementById("title").value = "";
+  document.getElementById("desc").value = "";
+}
+
+// 显示管理页
+function showAdmin() {
+  if (document.getElementById("pwd").value !== ADMIN_PWD) {
+    alert("密码错误");
+    return;
+  }
+  const list = JSON.parse(localStorage.getItem(KEY)) || [];
+  let html = "<table><tr><th>时间</th><th>姓名</th><th>部门</th><th>班组</th><th>标题</th><th>紧急</th><th>预计完成</th><th>描述</th></tr>";
+  list.forEach((item, i) => {
+    html += `<tr>
+      <td>${item.time}</td>
+      <td>${item.name}</td>
+      <td>${item.dept}</td>
+      <td>${item.team}</td>
+      <td>${item.title}</td>
+      <td>${item.level}</td>
+      <td>${item.plan_time}</td>
+      <td>${item.desc}</td>
+    </tr>`;
+  });
+  html += "</table>";
+  document.getElementById("list").innerHTML = html;
+}
+
+// 导出
+function exportCSV() {
+  if (document.getElementById("pwd").value !== ADMIN_PWD) return alert("请先验证密码");
+  const list = JSON.parse(localStorage.getItem(KEY)) || [];
+  let csv = "\ufeff提交时间,姓名,部门,班组,需求标题,紧急程度,预计完成时间,需求描述\n";
+  list.forEach(item => {
+    const row = [
+      item.time,
+      item.name,
+      item.dept,
+      item.team,
+      `"${item.title.replace(/"/g, '""')}"`,
+      item.level,
+      item.plan_time,
+      `"${item.desc.replace(/"/g, '""')}"`
+    ];
+    csv += row.join(",") + "\n";
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "需求收集.csv";
+  a.click();
+}
+
+// 显示管理入口
+window.onload = () => {
+  document.getElementById("admin").style.display = "block";
+};
+</script>
+</body>
+</html>
